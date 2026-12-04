@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  x500_rescue：救災物資無人機（第 2 課版本）
+  = PX4 官方 x500（機身、馬達、IMU、GPS、磁力計、氣壓計）
+  + 兩顆朝下的相機：
+      1. rgb_camera   一般彩色相機 → 之後用 GStreamer 傳給開發板（投放前確認有沒有人）
+      2. depth_camera 深度相機     → 之後用 ROS 2 傳給開發板（判斷地面平不平）
+
+  座標小常識（Gazebo 相機預設往機頭方向 +X 看）：
+    pose 的 pitch = 1.5708（90 度）→ 相機轉成往正下方看
+-->
+<sdf version="1.9">
+  <model name="x500_rescue">
+
+    <!-- PX4 官方 x500 本體 -->
+    <include merge="true">
+      <uri>model://x500</uri>
+    </include>
+
+    <!-- ===== 相機底座：固定在機身正下方 ===== -->
+    <link name="camera_link">
+      <!-- 機身中心往下 15 公分（第 1 課：避開腳架）；pitch 90 度 = 朝正下方 -->
+      <pose relative_to="base_link">0 0 -0.15 0 1.5708 0</pose>
+      <inertial>
+        <mass>0.05</mass>
+        <inertia><ixx>0.00001</ixx><iyy>0.00001</iyy><izz>0.00001</izz></inertia>
+      </inertial>
+      <visual name="camera_body">
+        <geometry><box><size>0.04 0.06 0.03</size></box></geometry>
+        <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
+      </visual>
+
+      <!-- 1. 彩色相機 -->
+      <sensor name="rgb_camera" type="camera">
+        <gz_frame_id>camera_link</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>15</update_rate>              <!-- 每秒 15 張 -->
+        <!-- 第 2 課：不自訂 topic。PX4 的 GStreamer 插件只認預設名稱
+             /world/<世界>/model/<模型>/link/camera_link/sensor/rgb_camera/image -->
+        <camera>
+          <horizontal_fov>1.0472</horizontal_fov>  <!-- 視角 60 度（第 1 課：80 度會拍到腳架） -->
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip><near>0.1</near><far>200</far></clip>
+        </camera>
+      </sensor>
+
+      <!-- 2. 深度相機：每個像素是「離相機幾公尺」 -->
+      <sensor name="depth_camera" type="depth_camera">
+        <gz_frame_id>camera_link</gz_frame_id>
+        <always_on>1</always_on>
+        <update_rate>10</update_rate>              <!-- 每秒 10 張 -->
+        <topic>depth_camera</topic>
+        <camera>
+          <horizontal_fov>1.0472</horizontal_fov>  <!-- 跟彩色相機一樣 60 度，方便對照 -->
+          <image>
+            <width>320</width>
+            <height>240</height>
+            <format>R_FLOAT32</format>             <!-- 每個像素一個浮點數（公尺） -->
+          </image>
+          <clip><near>0.2</near><far>30</far></clip>  <!-- 0.2 m 到 30 m 之間才量得到 -->
+        </camera>
+      </sensor>
+    </link>
+
+    <joint name="camera_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>camera_link</child>
+    </joint>
+
+  </model>
+</sdf>
