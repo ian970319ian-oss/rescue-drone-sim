@@ -1,0 +1,26 @@
+<?xml version="1.0" ?>
+<!--
+  震後老城區災區（臺南東區 育樂街／前鋒路／民族路一段一帶，310 × 320 m）
+  原點 (0,0) = 指揮所／無人機起降點（臺南一中校園空地）
+  外觀：地面 1 個 + 9 個區塊 DAE，全部共用一張貼圖圖集（每區塊只有 1～2 個材質，繪圖批次少）
+  碰撞：合併成一個 collision.obj（建築外殼、瓦礫堆、汽車、電線桿）；電線、人、機車沒有碰撞
+  街道與建築輪廓：© OpenStreetMap contributors（ODbL）；其餘建築、損毀、人車都是程式產生（虛構情境）
+-->
+<sdf version="1.9">
+  <model name="quake_district">
+    <static>true</static>
+    <link name="link">
+      <visual name="ground"><geometry><mesh><uri>model://quake_district/meshes/ground.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_0_0"><geometry><mesh><uri>model://quake_district/meshes/zone_0_0.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_0_1"><geometry><mesh><uri>model://quake_district/meshes/zone_0_1.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_0_2"><geometry><mesh><uri>model://quake_district/meshes/zone_0_2.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_1_0"><geometry><mesh><uri>model://quake_district/meshes/zone_1_0.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_1_1"><geometry><mesh><uri>model://quake_district/meshes/zone_1_1.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_1_2"><geometry><mesh><uri>model://quake_district/meshes/zone_1_2.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_2_0"><geometry><mesh><uri>model://quake_district/meshes/zone_2_0.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_2_1"><geometry><mesh><uri>model://quake_district/meshes/zone_2_1.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <visual name="zone_2_2"><geometry><mesh><uri>model://quake_district/meshes/zone_2_2.dae</uri></mesh></geometry><cast_shadows>false</cast_shadows></visual>
+      <collision name="collision"><geometry><mesh><uri>model://quake_district/meshes/collision.obj</uri></mesh></geometry></collision>
+    </link>
+  </model>
+</sdf>

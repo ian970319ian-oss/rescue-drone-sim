@@ -34,6 +34,7 @@
 |---|---|
 | `rescue_lesson3.sdf` | 九宮格救災場景 |
 | `rescue_lesson4.sdf` | 九宮格場景 + 物資箱 `payload_box`（10 cm、0.3 kg）+ 固定觀察攝影機 `observer_cam` |
+| `tainan_quake_yule.sdf` | **震後老城區災區**（臺南東區育樂街一帶 310 × 320 m，虛構地震情境）+ 物資箱 `payload_box`，模型在 `models/quake_district/`，說明見下方 |
 
 ### 程式 `scripts/`
 
@@ -47,6 +48,7 @@
 | `depth_listener.py` | 從 ROS 2 接收深度畫面，以九宮格判斷平坦程度 |
 | `check_camera.py` | 懸停時檢查相機是否被物資箱或腳架遮擋 |
 | `record_view.py` | 把觀察攝影機畫面錄成 mp4 |
+| `quake_drop_mission.py` | 災區多站任務：起飛 → 依序飛到投放點 → 垂直下降投放 → 補箱 → 下一站 → 返航，輸出每站落點誤差 |
 
 `check_camera.py`、`record_view.py` 的輸出位置寫在程式開頭的 `OUT`，使用前請改成自己的路徑。
 
@@ -61,6 +63,58 @@
 | **下（X −2.3）** | 倒塌的牆：不可投放 | 小碎石：不可投放 | 車：不可投放 |
 
 每格都有標準答案，可用來驗證投放點判斷演算法。注意：只靠深度相機無法分辨水池（水面是平的）與小面積的人，需搭配彩色畫面辨識。
+
+## 震後老城區災區 `tainan_quake_yule`
+
+虛構的地震情境：臺南東區育樂街、前鋒路、民族路一段一帶，310 × 320 m。街道和部分建築輪廓來自 OpenStreetMap，其餘透天厝、損毀、人車都是程式產生。
+
+| 項目 | 內容 |
+|---|---|
+| 原點 (0,0) | 指揮所／起降點 H（臺南一中校園空地），GPS 22.9940605, 120.2157978 |
+| 建築 | 411 棟；完全倒塌 81、局部倒塌 61、傾斜 60、龜裂 39 |
+| 道路 | 瓦礫和倒下的電線桿堵住巷子，約 37% 的路段車輛進不去 |
+| 障礙物 | 電線桿 119 支（倒 37 支）＋架空電線、汽機車 285 台、樹 |
+| 受困者 | 52 人、26 處（頂樓揮手、巷內群眾、瓦礫旁受困） |
+| 投放點 | 19 處，半徑 3 m 內全是平地、離電線 3 m 以上 |
+| 效能 | 外觀約 21.5 萬三角形，分 9 區塊、共用一張貼圖；碰撞 1 個 `collision.obj` |
+
+規劃圖：`data/quake_plan.png`。
+
+### 標準答案與任務資料 `data/`
+
+| 檔案 | 內容 |
+|---|---|
+| `quake_ground_truth.json` | 每個受困者的位置與姿勢、投放點、每棟建築的損毀與高度、汽機車、電線桿、堵塞路段（座標跟 Gazebo 世界相同） |
+| `quake_drop_zones.csv` | 19 個投放點的拜訪順序、PX4 的 north/east、經緯度、每段建議巡航高度、投放高度 |
+| `quake_plan.png` | 規劃圖 |
+
+座標換算（跟 `drop_mission.py` 一樣）：PX4 north = 世界 +Y，east = 世界 +X，down = −高度；原點都是 H。
+
+### 在災區飛（終端機 1）
+
+```bash
+cd ~/PX4-Autopilot
+HEADLESS=1 PX4_SYS_AUTOSTART=4001 PX4_SIM_MODEL=gz_x500_rescue_grip PX4_GZ_WORLD=tainan_quake_yule PX4_GZ_SIM_RENDER_ENGINE=ogre ./build/px4_sitl_default/bin/px4
+```
+
+要把彩色相機畫面送到開發板，啟動前加 `PX4_VIDEO_HOST_IP=<開發板 IP>`。
+
+### 多站投放任務（終端機 2）
+
+```bash
+python3 scripts/quake_drop_mission.py              # 全部 19 站（模擬時間約 10～15 分鐘）
+python3 scripts/quake_drop_mission.py D14 D5       # 只飛指定的站
+python3 scripts/quake_drop_mission.py --max 3      # 只飛前 3 站
+```
+
+- 巡航高度用 `quake_drop_zones.csv` 每段的 `cruise_alt_m`（沿途最高物 + 12 m，最低 30 m）；只飛部分站點時一律用 40 m。
+- 到投放點正上方才**垂直**下降到 12 m 投放，再垂直爬升，避免斜切過電線。**電線沒有碰撞，模擬裡撞到也不會掉**，飛控要自己避開。
+- 掛勾只抓得到一個 `payload_box`：每站投完後程式會把箱子搬回機腹再重新掛上，模擬「機上還有下一箱」。有 `python3-gz-transport15` 時搬箱和掛上幾乎同時送出，最穩。
+- 每站的落點和誤差存在執行資料夾的 `quake_drop_results.csv`。
+
+### 重新產生災區 `tools/quake_gen/`
+
+產生災區用的程式（OSM 街區 → 損毀規劃 → 貼圖 → 3D 網格 → 投放點修正 → 任務資料表）。程式裡的路徑是寫死的，使用前要改成自己的資料夾；需要 numpy、shapely、scipy、pillow、opencv-python、mapbox_earcut、cairocffi、moderngl。
 
 ## 環境
 
