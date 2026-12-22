@@ -1,0 +1,8 @@
+# ROS map_server 格式：occupancy 用的是 quake_occupancy_2m.png（高度 > 2 m 的格子 = 佔據）
+image: quake_occupancy_2m.png
+resolution: 0.5
+origin: [-234.0, -88.0, 0.0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196
+mode: trinary

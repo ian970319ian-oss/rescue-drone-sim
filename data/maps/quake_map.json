@@ -1,0 +1,164 @@
+{
+ "world": "tainan_quake_yule",
+ "frame": "Gazebo 世界座標（ENU，公尺）；原點 (0,0) = 起降點 H；+X 東、+Y 北、+Z 上",
+ "px4_ned": "PX4 north = 世界 +Y，east = 世界 +X，down = −高度（原點同為 H）",
+ "gps_origin": {
+  "lat": 22.9940605,
+  "lon": 120.2157978,
+  "alt_m": 12.0
+ },
+ "resolution_m": 0.5,
+ "width": 620,
+ "height": 640,
+ "origin_xy": [
+  -234.0,
+  -88.0
+ ],
+ "origin_note": "origin_xy = 左下角那一格「左下角」的世界座標（跟 ROS map_server 相同）",
+ "pixel_to_world": "x = origin_x + (col + 0.5) * res ; y = origin_y + (height - row - 0.5) * res",
+ "world_to_pixel": "col = floor((x - origin_x) / res) ; row = height - 1 - floor((y - origin_y) / res)",
+ "layers": {
+  "height": {
+   "file": "quake_height.png",
+   "type": "uint16 灰階",
+   "unit": "公分",
+   "meaning": "那一格從上往下看到的最高點（建築、瓦礫、樹、車、電線桿、電線頂端）"
+  },
+  "semantic": {
+   "file": "quake_semantic.png",
+   "type": "uint8 調色盤 PNG（像素值 = 類別編號）",
+   "meaning": "那一格是什麼，見 classes"
+  },
+  "wires": {
+   "file": "quake_wires.png",
+   "type": "uint16 灰階",
+   "unit": "公分",
+   "meaning": "有架空電線經過的格子 = 那格最低一條電線的高度；0 = 沒有電線"
+  }
+ },
+ "classes": {
+  "0": {
+   "name": "outside",
+   "zh": "地圖範圍外",
+   "color": [
+    0,
+    0,
+    0
+   ]
+  },
+  "1": {
+   "name": "ground",
+   "zh": "一般地面／鋪面",
+   "color": [
+    200,
+    196,
+    186
+   ]
+  },
+  "2": {
+   "name": "road",
+   "zh": "道路（車輛可到達）",
+   "color": [
+    120,
+    120,
+    125
+   ]
+  },
+  "3": {
+   "name": "road_cut_off",
+   "zh": "道路（被堵住、車輛到不了）",
+   "color": [
+    190,
+    110,
+    110
+   ]
+  },
+  "4": {
+   "name": "green",
+   "zh": "草地／校園空地",
+   "color": [
+    140,
+    195,
+    120
+   ]
+  },
+  "5": {
+   "name": "building",
+   "zh": "建築（完好或龜裂）",
+   "color": [
+    236,
+    226,
+    200
+   ]
+  },
+  "6": {
+   "name": "building_leaning",
+   "zh": "建築（傾斜）",
+   "color": [
+    245,
+    160,
+    70
+   ]
+  },
+  "7": {
+   "name": "building_partial",
+   "zh": "建築（局部倒塌）",
+   "color": [
+    225,
+    95,
+    55
+   ]
+  },
+  "8": {
+   "name": "building_collapsed",
+   "zh": "建築（完全倒塌）",
+   "color": [
+    110,
+    50,
+    40
+   ]
+  },
+  "9": {
+   "name": "rubble",
+   "zh": "瓦礫堆",
+   "color": [
+    150,
+    130,
+    110
+   ]
+  },
+  "10": {
+   "name": "vehicle",
+   "zh": "汽機車",
+   "color": [
+    40,
+    90,
+    200
+   ]
+  },
+  "11": {
+   "name": "pole",
+   "zh": "電線桿",
+   "color": [
+    20,
+    20,
+    20
+   ]
+  },
+  "12": {
+   "name": "tree",
+   "zh": "樹",
+   "color": [
+    40,
+    120,
+    50
+   ]
+  }
+ },
+ "notes": [
+  "高度圖是 2.5D：只記每格最高點，屋簷下、樹冠下、斜掛樓板下方的空間不算可飛",
+  "機車太小沒有畫進語意圖，但在高度圖裡有（約 1.1 m）",
+  "受困者和投放點不在地圖資料裡（那是要找的答案），在 data/quake_ground_truth.json",
+  "語意圖含損毀資訊與道路是否被堵：算是「災後完整資訊」，給搜尋演算法用到什麼程度由使用者決定"
+ ]
+}
