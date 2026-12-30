@@ -12,7 +12,7 @@
 |---|---|
 | `x500_rescue` | PX4 官方 x500 + 機身下方 15 cm 的朝下彩色相機與深度相機 |
 | `x500_rescue_grip` | 同上，相機前移 15 cm 讓出機腹，並加上可釋放物資箱的掛勾 |
-| `x500_rescue_chase` | 跟 `x500_rescue_grip` 一樣，另外在機身後方 6 m、上方 2.5 m 掛一台跟拍相機（`/chase/image`，960×540），錄第三人稱影片用 |
+| `x500_rescue_chase` | 跟 `x500_rescue_grip` 一樣，另外在機身後方 6 m、上方 2.5 m 掛一台跟拍相機（`/chase/image`，640×360），錄第三人稱影片用 |
 
 相機規格（兩個模型相同）：
 
@@ -160,7 +160,7 @@ python3 scripts/quake_drop_mission.py --max 3      # 只飛前 3 站
 
 - 任務程式預設讓機頭朝飛行方向，跟拍相機會一直在無人機後面；加 `--fixed-yaw` 則機頭固定朝東。
 - 跟拍相機是硬接在機身上，無人機前傾加速時畫面也會傾斜。
-- 多一台相機會比較吃效能，平常測試用 `x500_rescue_grip` 就好。電腦太卡的話，把 `models/x500_rescue_chase/model.sdf` 裡跟拍相機的解析度改成 640×360。
+- 多一台相機會比較吃效能，平常測試用 `x500_rescue_grip` 就好。終端機 1 一直出現 `Accel #0 fail: TIMEOUT` 代表 Gazebo 跟不上：先只錄一台（`record_cam.py chase`），或把跟拍相機的 `<update_rate>` 從 15 改成 10。
 
 ### 重新產生災區 `tools/quake_gen/`
 

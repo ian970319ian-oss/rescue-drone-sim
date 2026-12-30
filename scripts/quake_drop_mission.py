@@ -65,7 +65,7 @@ def drone_model_name():
     except Exception:
         return None
     names = re.findall(r"-\s+(\S+)", out)
-    cand = [n for n in names if n.startswith("x500_rescue_grip")]
+    cand = [n for n in names if n.startswith(("x500_rescue_grip", "x500_rescue_chase"))]   # 兩台都有物資箱掛勾
     return cand[0] if cand else None
 
 def release():
@@ -167,7 +167,7 @@ async def main():
 
     drone_name = drone_model_name()
     if not drone_name:
-        sys.exit("Gazebo 裡找不到 x500_rescue_grip：PX4 要用 PX4_SIM_MODEL=gz_x500_rescue_grip 啟動")
+        sys.exit("Gazebo 裡找不到有掛勾的無人機：PX4 要用 PX4_SIM_MODEL=gz_x500_rescue_grip（或錄跟拍用 gz_x500_rescue_chase）啟動")
     d0, b0 = model_pose(drone_name), model_pose("payload_box")
     if not b0:
         sys.exit("世界裡找不到 payload_box：PX4_GZ_WORLD 要用 tainan_quake_yule（v3 以後的版本）")
