@@ -8,6 +8,7 @@
     python3 scripts/quake_drop_mission.py D14 D5 D3    # 只飛指定的站（依輸入順序）
     python3 scripts/quake_drop_mission.py --max 3      # 只飛前 3 站
     python3 scripts/quake_drop_mission.py --no-reload  # 只投第一箱，之後各站只下降不投
+    python3 scripts/quake_drop_mission.py --fixed-yaw  # 機頭一直朝東（預設是朝飛行方向，跟拍比較好看）
 
 座標：Gazebo 世界 +X = 東 = PX4 east；+Y = 北 = PX4 north；原點 = 起降點 H。
 高度：巡航高度用表格裡每一段算好的 cruise_alt_m（沿途最高物 + 12 m，最低 30 m），
@@ -26,7 +27,7 @@ except ImportError:                    # 舊版 mavsdk（<4）
 WORLD     = "tainan_quake_yule"
 CSV_PATH  = Path(__file__).resolve().parent.parent / "data" / "quake_drop_zones.csv"
 DROP_ALT  = 12.0        # m，投放高度（表格裡的 drop_alt_m 也是 12）
-YAW       = 90.0        # 度，機頭朝東，跟 drop_mission.py 一樣
+YAW       = 90.0        # 度，--fixed-yaw 時機頭一直朝東（跟 drop_mission.py 一樣）；預設朝飛行方向
 XY_SPEED  = 8.0         # m/s，水平最大速度（PX4 參數 MPC_XY_VEL_MAX）
 SAFE_ALT  = 40.0        # m，只飛部分站點時每段都用這個高度（表格的高度是照完整順序算的）
 TOL       = 0.4         # m，到點判定
@@ -34,7 +35,7 @@ TOL       = 0.4         # m，到點判定
 # ---------------------------------------------------------------- Gazebo 端（箱子）
 # 優先用 Python 綁定：搬箱子和重新掛上幾乎同時送出，箱子來不及掉。沒有的話退回 gz 指令。
 GZ = None
-for tv, mv in (("15", "12"), ("14", "11"), ("13", "10")):
+for tv, mv in (("", ""), ("15", "12"), ("14", "11"), ("13", "10")):   # "" = gz.transport（你電腦上 Jetty 的寫法）
     try:
         tr = __import__(f"gz.transport{tv}", fromlist=["Node"])
         Pose = __import__(f"gz.msgs{mv}.pose_pb2", fromlist=["Pose"]).Pose
@@ -116,8 +117,11 @@ def wait_box_landed(timeout=8.0):
     return last
 
 # ---------------------------------------------------------------- 飛行
-async def go_to(drone, n, e, alt, timeout=90):
-    await drone.offboard.set_position_ned(PositionNedYaw(n, e, -alt, YAW))
+CUR_YAW = YAW
+async def go_to(drone, n, e, alt, timeout=90, yaw=None):
+    global CUR_YAW
+    if yaw is not None: CUR_YAW = yaw
+    await drone.offboard.set_position_ned(PositionNedYaw(n, e, -alt, CUR_YAW))
     t0 = time.time()
     async for pv in drone.telemetry.position_velocity_ned():
         p, v = pv.position, pv.velocity
@@ -156,6 +160,8 @@ async def main():
     args = sys.argv[1:]
     legs, home_cruise = load_plan(args)
     reload_on = "--no-reload" not in args
+    face_travel = "--fixed-yaw" not in args
+    heading = lambda n0, e0, n1, e1: (math.degrees(math.atan2(e1 - e0, n1 - n0)) % 360) if face_travel and math.hypot(n1 - n0, e1 - e0) > 1 else None
     print(f"任務：{len(legs)} 站 → {' → '.join(l['name'] for l in legs)} → H")
     print("Gazebo Python 綁定：" + ("有（補箱較穩）" if GZ else "沒有，改用 gz 指令"))
 
@@ -204,7 +210,8 @@ async def main():
     for k, leg in enumerate(legs, 1):
         alt = max(leg["cruise"], cur_alt) if cur_alt > DROP_ALT + 0.5 else leg["cruise"]
         print(f"[{k}/{len(legs)}] {leg['name']}：爬升到 {alt:.0f} m → 飛往 N={leg['n']:.1f} E={leg['e']:.1f}（服務 {leg['serves']} 人）")
-        await go_to(drone, cn, ce, alt)                    # 原地爬升，不斜切
+        hdg = heading(cn, ce, leg["n"], leg["e"])
+        await go_to(drone, cn, ce, alt, yaw=hdg)           # 原地爬升（同時轉向目標），不斜切
         await go_to(drone, leg["n"], leg["e"], alt)
         print(f"    垂直下降到 {DROP_ALT:.0f} m")
         await go_to(drone, leg["n"], leg["e"], DROP_ALT)
@@ -226,7 +233,7 @@ async def main():
         cn, ce, cur_alt = leg["n"], leg["e"], DROP_ALT
 
     print(f"返航：爬升到 {home_cruise:.0f} m → 回到 H")
-    await go_to(drone, cn, ce, home_cruise)
+    await go_to(drone, cn, ce, home_cruise, yaw=heading(cn, ce, 0.0, 0.0))
     await go_to(drone, 0.0, 0.0, home_cruise)
     await drone.offboard.stop()
     print("降落")

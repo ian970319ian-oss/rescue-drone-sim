@@ -12,6 +12,7 @@
 |---|---|
 | `x500_rescue` | PX4 官方 x500 + 機身下方 15 cm 的朝下彩色相機與深度相機 |
 | `x500_rescue_grip` | 同上，相機前移 15 cm 讓出機腹，並加上可釋放物資箱的掛勾 |
+| `x500_rescue_chase` | 跟 `x500_rescue_grip` 一樣，另外在機身後方 6 m、上方 2.5 m 掛一台跟拍相機（`/chase/image`，960×540），錄第三人稱影片用 |
 
 相機規格（兩個模型相同）：
 
@@ -48,6 +49,7 @@
 | `depth_listener.py` | 從 ROS 2 接收深度畫面，以九宮格判斷平坦程度 |
 | `check_camera.py` | 懸停時檢查相機是否被物資箱或腳架遮擋 |
 | `record_view.py` | 把觀察攝影機畫面錄成 mp4 |
+| `record_cam.py` | 把任一台相機錄成 mp4：`down`（往下看的彩色相機）、`chase`（跟拍）、`observer`（九宮格觀察攝影機），可以同時錄好幾台 |
 | `quake_drop_mission.py` | 災區多站任務：起飛 → 依序飛到投放點 → 垂直下降投放 → 補箱 → 下一站 → 返航，輸出每站落點誤差 |
 | `map_tools.py` | 讀災區地圖資料（高度、語意、電線圖層），座標換算、查高度、產生指定飛行高度的障礙格網 |
 | `map_search_example.py` | 範例：用地圖資料在固定高度做 A* 找路，輸出航點（世界座標與 PX4 NED）和路線圖 |
@@ -136,6 +138,29 @@ python3 scripts/quake_drop_mission.py --max 3      # 只飛前 3 站
 - 到投放點正上方才**垂直**下降到 12 m 投放，再垂直爬升，避免斜切過電線。**電線沒有碰撞，模擬裡撞到也不會掉**，飛控要自己避開。
 - 掛勾只抓得到一個 `payload_box`：每站投完後程式會把箱子搬回機腹再重新掛上，模擬「機上還有下一箱」。有 `python3-gz-transport15` 時搬箱和掛上幾乎同時送出，最穩。
 - 每站的落點和誤差存在執行資料夾的 `quake_drop_results.csv`。
+
+### 錄影：往下看的相機、第三人稱跟拍（終端機 3）
+
+不用開 Gazebo 視窗，影片存到 Windows「下載\camera_test\」。
+
+1. 要錄跟拍畫面，終端機 1 啟動 PX4 時把模型換成 `gz_x500_rescue_chase`（只錄往下看的相機就不用換）：
+
+   ```bash
+   HEADLESS=1 PX4_SYS_AUTOSTART=4001 PX4_SIM_MODEL=gz_x500_rescue_chase PX4_GZ_WORLD=tainan_quake_yule PX4_GZ_SIM_RENDER_ENGINE=ogre ./build/px4_sitl_default/bin/px4
+   ```
+
+2. 終端機 3 開始錄影（PX4 出現 `pxh>` 之後）：
+
+   ```bash
+   python3 scripts/record_cam.py down chase     # 兩台一起錄；只要一台就寫 down 或 chase
+   ```
+
+3. 終端機 2 跑任務，例如 `python3 scripts/quake_drop_mission.py --max 3`。
+4. 任務結束後在終端機 3 按 **Ctrl + C**，影片才會存檔。
+
+- 任務程式預設讓機頭朝飛行方向，跟拍相機會一直在無人機後面；加 `--fixed-yaw` 則機頭固定朝東。
+- 跟拍相機是硬接在機身上，無人機前傾加速時畫面也會傾斜。
+- 多一台相機會比較吃效能，平常測試用 `x500_rescue_grip` 就好。電腦太卡的話，把 `models/x500_rescue_chase/model.sdf` 裡跟拍相機的解析度改成 640×360。
 
 ### 重新產生災區 `tools/quake_gen/`
 
