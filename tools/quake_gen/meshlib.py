@@ -132,11 +132,19 @@ def write_dae(path, arrays, offset=(0, 0, 0)):
     return len(up), len(ip)//3
 
 def write_obj(path, tris, offset=(0, 0, 0)):
-    P = np.round(np.asarray(tris, float).reshape(-1, 3) + np.array(offset), 3)
-    up, inv = np.unique(P, axis=0, return_inverse=True); inv = inv.ravel().reshape(-1, 3)
-    keep = (inv[:, 0] != inv[:, 1]) & (inv[:, 1] != inv[:, 2]) & (inv[:, 0] != inv[:, 2]); inv = inv[keep]
+    """碰撞網格：每個三角形各自帶頂點、貼圖座標、法向量。
+    Gazebo 的 dartsim 物理引擎要求法向量數量 = 頂點數量，少了法向量整個網格會被丟掉並讓 Gazebo 當掉。"""
+    T = np.asarray(tris, float).reshape(-1, 3, 3) + np.array(offset)
+    N = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); L = np.linalg.norm(N, axis=1)
+    keep = L > 1e-9; T = T[keep]; N = N[keep]/L[keep, None]
     with open(path, 'w') as f:
-        f.write('# collision mesh, disaster_yule\n')
-        for p in up: f.write(f'v {p[0]:.3f} {p[1]:.3f} {p[2]:.3f}\n')
-        for t in inv: f.write(f'f {t[0]+1} {t[1]+1} {t[2]+1}\n')
-    return len(up), len(inv)
+        f.write('# collision mesh, disaster_yule\nmtllib collision.mtl\no col\nusemtl col\n')
+        for t in T:
+            for v in t: f.write(f'v {v[0]:.3f} {v[1]:.3f} {v[2]:.3f}\n')
+        f.write('vt 0 0\n')
+        for n in N: f.write(f'vn {n[0]:.4f} {n[1]:.4f} {n[2]:.4f}\n')
+        for i in range(len(T)):
+            a = 3*i + 1; f.write(f'f {a}/1/{i+1} {a+1}/1/{i+1} {a+2}/1/{i+1}\n')
+    with open(str(path).rsplit('/', 1)[0] + '/collision.mtl', 'w') as f:
+        f.write('newmtl col\nKa 1 1 1\nKd 0.500 0.500 0.500\nKs 0.05 0.05 0.05\nNs 10\nd 1\nillum 2\n')
+    return len(T)*3, len(T)
